@@ -14,7 +14,7 @@
 //! This library provides a set of utility functions to simplify common tasks such as:
 //! - Creating self-signed or CA-signed certificates
 //! - Generating RSA, ECDSA,or Ed25519 private keys, note that Ed25519 do not require any hash variant
-//! - Optionally, post-quantum signing keys (ML-DSA, SLH-DSA) behind the `pqc` Cargo feature — see [Post-Quantum keys](#post-quantum-keys-experimental)
+//! - Optionally, post-quantum signing keys (ML-DSA, SLH-DSA) and key-encapsulation keys (ML-KEM) behind the `pqc` Cargo feature — see [Post-Quantum keys](#post-quantum-keys-experimental)
 //! - Creating Certificate Signing Requests (CSRs)
 //! - Signing certificates from CSRs using a CA certificate and key
 //! - Reading and writing certificates, keys, and CSRs in PEM format
@@ -65,6 +65,8 @@
 //! this implementation uses `openssl-sys` FFI directly, mirroring the Ed25519
 //! digest-less signing path. Availability and stability track upstream; expect
 //! churn until safe bindings land.
+//!
+//! [draft-ietf-lamps-kyber-certificates]: https://datatracker.ietf.org/doc/draft-ietf-lamps-kyber-certificates/
 //!
 //! ### Certificate Signing Requirements
 //! To sign another certificate, the signing certificate must:
@@ -218,22 +220,14 @@
 //! assert_eq!(cert.x509.pathlen(), Some(1));
 //! ```
 //!
-//! ## Post-Quantum keys (experimental)
+//! ## Examples using post-quantum keys
 //!
-//! Build with `--features pqc` to enable NIST-standardized post-quantum
-//! signature algorithms as new [`KeyType`](certificate::KeyType) variants:
+//! See [Post-Quantum keys](#post-quantum-keys-experimental) for the available
+//! [`KeyType`](certificate::KeyType) variants, their KeyUsage rules and the
+//! OpenSSL requirement.
 //!
-//! - `MlDsa44`, `MlDsa65`, `MlDsa87` — FIPS 204 (ML-DSA, formerly Dilithium)
-//! - `SlhDsaSha2_128s`, `SlhDsaSha2_192s`, `SlhDsaSha2_256s` — FIPS 205 (SLH-DSA, formerly SPHINCS+)
-//!
-//! **Runtime requirement:** OpenSSL **≥ 3.5** at build and runtime (enforced
-//! in `build.rs`). The `openssl` Rust crate does not yet expose safe high-level
-//! wrappers for these algorithms — this implementation uses `openssl-sys` FFI
-//! directly, reusing the Ed25519 digest-less signing path. Availability and
-//! stability track upstream; expect churn until safe bindings land.
-//!
-//! The following example only compiles when the `pqc` feature is enabled — it
-//! is hidden from the default doctest build and exercised by `cargo test --features pqc`.
+//! The following examples only compile when the `pqc` feature is enabled — they
+//! are hidden from the default doctest build and exercised by `cargo test --features pqc`.
 //!
 //! ```
 //! # #[cfg(feature = "pqc")] {
@@ -257,9 +251,33 @@
 //! # }
 //! ```
 //!
-//! A PQC CA can also sign classical CSRs (and vice versa); see the
-//! `pqc_crl_example` and `pqc_all_variants` examples in `examples/` for full
-//! chain and CRL workflows.
+//! An ML-KEM key cannot sign, so its certificate must be issued by a separate
+//! signing CA, with `keyEncipherment` as the only KeyUsage:
+//!
+//! ```
+//! # #[cfg(feature = "pqc")] {
+//! use cert_helper::certificate::{CertBuilder, KeyType, Usage, UseesBuilderFields};
+//! use std::collections::HashSet;
+//!
+//! let ca = CertBuilder::new()
+//!     .common_name("My PQC CA")
+//!     .is_ca(true)
+//!     .key_type(KeyType::MlDsa65)
+//!     .build_and_self_sign()
+//!     .expect("self-sign ML-DSA-65");
+//!
+//! let kem_leaf = CertBuilder::new()
+//!     .common_name("My ML-KEM leaf")
+//!     .key_type(KeyType::MlKem768)
+//!     .key_usage(HashSet::from([Usage::encipherment]))
+//!     .build_and_sign(&ca);
+//! assert!(kem_leaf.is_ok());
+//! # }
+//! ```
+//!
+//! A PQC signing CA can also sign classical CSRs (and vice versa); see the
+//! `pqc_crl_example`, `pqc_all_variants` and `pqc_mlkem_issued_by_ca` examples in
+//! `examples/` for CRL, signature-key and ML-KEM workflows.
 //!
 //! ## Example on how to create a certifcate revocation list(clr)
 //!
@@ -319,7 +337,7 @@
 //! | keyword | description | options |
 //! | ----------------- | --------------------------------------------------------------------------- | ----------------------------------- |
 //! | common_name | the common name this certificate shoud have, mandatory field. Also added to the SAN of end-entity certificates | string: www.foo.se |
-//! | key_type  | key type to generate, defaults to RSA2048. Ignored when `private_key` is set | enum: RSA2048, RSA4096, P224, P256, P384, P521, Ed25519, and with `--features pqc`: MlDsa44, MlDsa65, MlDsa87, SlhDsaSha2_128s, SlhDsaSha2_192s, SlhDsaSha2_256s |
+//! | key_type  | key type to generate, defaults to RSA2048. Ignored when `private_key` is set | enum: RSA2048, RSA4096, P224, P256, P384, P521, Ed25519, and with `--features pqc`: MlDsa44, MlDsa65, MlDsa87, SlhDsaSha2_128s, SlhDsaSha2_192s, SlhDsaSha2_256s, MlKem512, MlKem768, MlKem1024 (ML-KEM cannot self-sign or create a CSR, see [Post-Quantum keys](#post-quantum-keys-experimental)) |
 //! | private_key | use a private key you already hold instead of generating a new one. Takes precedence over `key_type` | `PKey<Private>` |
 //! | ca | is this certificate used to sign other certificates, default value is false. CA certificates are issued without a SAN | boolean: true or false |
 //! | country_name | the country code to use,must follow the standard defined by ISO 3166-1 alpha-2. | string: SE |

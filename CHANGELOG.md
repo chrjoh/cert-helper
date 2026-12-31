@@ -2,6 +2,24 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.5.5] - 2026-12-31
+
+Replaces yanked transitive dependencies and completes the ML-KEM documentation.
+No code or public API changes, and the version requirements in `Cargo.toml` are
+unchanged; only this crate's `Cargo.lock` moves.
+
+### Changed
+- **Transitive dependencies:** `pin-project-lite` 0.2.18 → 0.2.19, `serde_core` /
+  `serde_derive` 1.0.229 → 1.0.230. The previous versions were yanked from
+  crates.io; `pin-project-lite` because of a soundness bug fixed in 0.2.19.
+
+### Documentation
+- The README and crate docs now list `MlKem512`, `MlKem768` and `MlKem1024` among
+  the `key_type` options, and mention ML-KEM in the feature overview.
+- The crate docs replace an outdated second post-quantum section with examples,
+  including a new one that issues an ML-KEM certificate from an ML-DSA CA, and
+  fix the unresolved link to draft-ietf-lamps-kyber-certificates.
+
 ## [0.5.4] - 2026-11-19
 
 Dependency refresh via `cargo update`. No code or public API changes, and the

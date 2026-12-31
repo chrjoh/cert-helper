@@ -15,7 +15,7 @@ This library provides a set of utility functions to simplify common tasks such a
 
 - Creating self-signed or CA-signed certificates
 - Generating RSA, ECDSA,or Ed25519 private keys, note that Ed25519 do not require any hash variant
-- Optionally, post-quantum signing keys (ML-DSA, SLH-DSA) behind the `pqc` Cargo feature — see the *Post-Quantum keys* section below
+- Optionally, post-quantum signing keys (ML-DSA, SLH-DSA) and key-encapsulation keys (ML-KEM) behind the `pqc` Cargo feature — see the *Post-Quantum keys* section below
 - Creating Certificate Signing Requests (CSRs)
 - Signing certificates from CSRs using a CA certificate and key
 - Reading and writing certificates, keys, and CSRs in PEM format
@@ -309,7 +309,7 @@ Values that can be selected for building a certificate
 | keyword | description | options |
 | ----------------- | --------------------------------------------------------------------------- | ----------------------------------- |
 | common_name | the common name this certificate shoud have, mandatory field. Also added to the SAN of end-entity certificates | string: www.foo.se |
-| key_type | key type to generate, defaults to RSA2048. Ignored when `private_key` is set | enum: RSA2048, RSA4096, P224, P256, P384, P521, Ed25519, and with `--features pqc`: MlDsa44, MlDsa65, MlDsa87, SlhDsaSha2_128s, SlhDsaSha2_192s, SlhDsaSha2_256s |
+| key_type | key type to generate, defaults to RSA2048. Ignored when `private_key` is set | enum: RSA2048, RSA4096, P224, P256, P384, P521, Ed25519, and with `--features pqc`: MlDsa44, MlDsa65, MlDsa87, SlhDsaSha2_128s, SlhDsaSha2_192s, SlhDsaSha2_256s, MlKem512, MlKem768, MlKem1024 (ML-KEM cannot self-sign or create a CSR, see [Post-Quantum keys](#post-quantum-keys-experimental)) |
 | private_key | use a private key you already hold instead of generating a new one. Takes precedence over `key_type` | `PKey<Private>` |
 | ca | is this certificate used to sign other certificates, default value is false. CA certificates are issued without a SAN | boolean: true or false |
 | country_name | the country code to use,must follow the standard defined by ISO 3166-1 alpha-2. | string: SE |
